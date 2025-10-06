@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>F7 FREE QC ©</title>
+<style>
+:root{ --bg:#f7f8fb; --card:#ffffff; --ink:#101114; --muted:#6b7380; --ring:#e7eaf0; --btn:#101114; --btn-ink:#ffffff; --scope-h:320px }
+@media (max-width:480px){ :root{ --scope-h:210px } }
+*{box-sizing:border-box} html,body{margin:0} html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,Helvetica,sans-serif;
+  display:flex; justify-content:center; overflow-x:hidden;
+  padding:12px;
+  padding-left:calc(12px + env(safe-area-inset-left));
+  padding-right:calc(12px + env(safe-area-inset-right));
+  padding-bottom:calc(12px + env(safe-area-inset-bottom));
+}
+.f7wrap{ width:min(1440px,100%) }
+.f7card{ background:#fff; border:1px solid var(--ring); box-shadow:0 8px 24px rgba(16,17,20,.06) }
+.f7head,.f7foot{ background:#fff; border-bottom:1px solid var(--ring) }
+.f7foot{ border-top:1px solid var(--ring); border-bottom:none; padding:12px; color:#6b7380 }
+.f7head{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px }
+.f7title{ font-weight:700; letter-spacing:.1px; font-size:16px }
+.head-actions{ display:flex; gap:8px; flex-wrap:wrap }
+
+.scopeGroup{ padding:0 12px 12px 12px }
+.scopeWrap{ margin:12px auto 0 auto; width:100%; height:var(--scope-h); border:1px solid var(--ring); background:#fff }
+canvas#scope{ width:100%; height:100%; display:block }
+
+.f7controls{ padding:16px; display:grid; gap:16px; grid-template-columns:320px 1fr }
+@media (max-width:980px){ .f7controls{ grid-template-columns:1fr } }
+
+.group{ border:1px solid var(--ring); background:#fff; box-shadow:none; padding:14px }
+.group h3{ margin:0 0 10px 0; font-size:12px; letter-spacing:.14em; color:#3a404a; text-transform:uppercase }
+
+.row{ display:grid; gap:10px; align-items:center; min-width:0 }
+.row.inline{ grid-template-columns:92px 1fr max-content }
+.row .value{ justify-self:end; color:#586171; white-space:nowrap }
+
+input[type="range"]{ -webkit-appearance:none; appearance:none; height:32px; background:transparent; width:100% }
+input[type="range"]::-webkit-slider-runnable-track{ height:5px; background:#edf0f5 }
+input[type="range"]::-moz-range-track{ height:5px; background:#edf0f5 }
+input[type="range"]::-webkit-slider-thumb{ -webkit-appearance:none; width:16px; height:16px; background:#111; border:none; margin-top:-5.5px }
+input[type="range"]::-moz-range-thumb{ width:16px; height:16px; background:#111; border:none }
+
+select,input[type="number"],input[type="text"]{ height:34px; border:1px solid var(--ring); background:#fff; color:#ink; font:inherit; padding:0 10px; border-radius:0; min-width:0 }
+button{ height:36px; padding:0 12px; border:1px solid var(--ring); background:#fbfcfe; color:#ink; cursor:pointer; font:inherit; border-radius:0; transition:transform .02s ease }
+button:active{ transform:translateY(1px) }
+button.primary{ background:var(--btn); color:var(--btn-ink); border-color:#000 }
+button.small{ height:auto; min-height:32px; padding:8px 10px; font-size:14px; line-height:1.2 }
+
+.wave-buttons{ display:grid; grid-template-columns:1fr; gap:8px }
+.wave-buttons button{ min-height:40px; padding:10px 12px; background:#f5f7fb; border:1px solid var(--ring); text-align:left; line-height:1.2; white-space:normal }
+.wave-buttons button.active{ background:#101114; color:#fff; border-color:#101114 }
+@media (max-width:980px){ .wave-buttons{ grid-template-columns:repeat(2,1fr) } .wave-buttons button{ text-align:center; min-height:48px } }
+
+.chips{ display:flex; flex-wrap:wrap; gap:8px }
+.chips button{ min-height:38px; padding:10px 10px; background:#f5f7fb; border:1px solid var(--ring) }
+
+/* Sequencer */
+:root{ --seq-col:120px }
+.seq-grid{
+  display:grid; grid-template-columns:repeat(16, var(--seq-col));
+  gap:6px; width:100%; overflow-x:auto; overflow-y:visible; padding-bottom:6px; -webkit-overflow-scrolling:touch; margin-top:10px
+}
+.seq-step{ min-width:var(--seq-col); background:#f7f9fe; border:1px solid var(--ring); padding:6px }
+.seq-step.active{ outline:2px solid #111; outline-offset:-2px }
+.seq-step label{ display:block; color:#6b7380; font-size:10.5px; margin-bottom:4px }
+.seq-step input[type="number"]{ width:100%; height:30px; border:1px solid var(--ring); border-radius:0; font:inherit }
+.seq-step .rowline{ display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:6px }
+.seq-step .rowline input[type="checkbox"]{ width:16px; height:16px }
+.seq-step .mini{ height:26px; border:1px solid var(--ring); background:#fbfcfe; padding:0 8px; border-radius:0; font-size:12px }
+
+/* Make the MIDI/Sequencer group span full width on desktop */
+@media (min-width:980px){
+  .f7controls>.group:has(#seqGrid){ grid-column:1 / -1 }
+}
+
+/* iPhone/Safari clip fixes */
+.row>*{ min-width:0 }
+button,select,input[type="text"],input[type="number"]{ line-height:1.25 }
+.wave-buttons button,.chips button{ white-space:normal; line-height:1.25; min-height:48px }
+.seq-step{ overflow:visible }
+@media (max-width:480px){ .row.inline{ grid-template-columns:minmax(72px,32%) 1fr max-content } }
+@supports (-webkit-touch-callout:none){
+  select,input[type="text"],input[type="number"],button{ -webkit-appearance:none; border-radius:0 }
+}
+</style>
+</head>
+<body>
+  <div class="f7wrap">
+    <div class="f7card" role="region" aria-label="F7 FREE QC">
+      <div class="f7head">
+        <div class="f7title">F7 FREE QC ©</div>
+        <div class="head-actions">
+          <button id="btnStart" class="primary">Start</button>
+          <button id="btnStop">Stop</button>
+        </div>
+      </div>
+
+      <div class="scopeGroup">
+        <div class="scopeWrap"><canvas id="scope"></canvas></div>
+      </div>
+
+      <div class="f7controls">
+        <!-- LEFT RAIL -->
+        <div class="group">
+          <h3>Frequency</h3>
+          <div class="row inline" aria-label="Frequency control">
+            <label for="freq">Hz</label>
+            <input id="freq" type="range" min="20" max="20000" step="1" value="440" />
+            <input id="freqNum" type="number" min="20" max="20000" step="1" value="440" style="width:96px" />
+          </div>
+
+          <div class="row" style="grid-template-columns:repeat(4,1fr); gap:6px; margin-top:8px">
+            <button class="small" data-step="-10">-10</button>
+            <button class="small" data-step="-1">-1</button>
+            <button class="small" data-step="1">+1</button>
+            <button class="small" data-step="10">+10</button>
+          </div>
+
+          <div class="row inline" style="margin-top:8px">
+            <label for="gain">Volume</label>
+            <input id="gain" type="range" min="0" max="1" step="0.001" value="0.08" />
+            <div class="value" id="gainVal">8%</div>
+          </div>
+
+          <h3 style="margin-top:8px">Waveform</h3>
+          <div class="wave-buttons" id="waveButtons">
+            <button data-wave="sine" class="active">Sine</button>
+            <button data-wave="square">Square</button>
+            <button data-wave="triangle">Triangle</button>
+            <button data-wave="saw_up">Saw Up</button>
+            <button data-wave="saw_down">Saw Down</button>
+            <button data-wave="pulse">Pulse</button>
+            <button data-wave="noise_white">White Noise</button>
+            <button data-wave="noise_pink">Pink Noise</button>
+            <button data-wave="noise_brown">Brown Noise</button>
+            <button data-wave="sample_hold">Sample & Hold</button>
+            <button data-wave="half_sine">Half-sine</button>
+            <button data-wave="half_rect">Half-rectified</button>
+            <button data-wave="super_saw">Super-saw</button>
+            <button data-wave="wavetable">Wavetable</button>
+            <button data-wave="additive">Additive</button>
+            <button data-wave="fm">FM</button>
+            <button data-wave="pm">PM</button>
+          </div>
+
+          <div class="row inline" style="margin-top:8px">
+            <label></label><div></div>
+            <button id="btnMute" class="small">Mute</button>
+          </div>
+
+          <div class="chips" style="margin-top:8px">
+            <button class="small" data-preset="396">396 Hz</button>
+            <button class="small" data-preset="417">417 Hz</button>
+            <button class="small" data-preset="432">432 Hz</button>
+            <button class="small" data-preset="440">440 Hz</button>
+            <button class="small" data-preset="528">528 Hz</button>
+            <button class="small" data-preset="639">639 Hz</button>
+            <button class="small" data-preset="852">852 Hz</button>
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <div class="group">
+          <h3>Tone Shape</h3>
+          <div class="row inline" style="margin-top:4px">
+            <label for="filter">Lowpass</label>
+            <input id="filter" type="range" min="200" max="20000" step="1" value="20000" />
+            <div class="value" id="filterVal">20k</div>
+          </div>
+          <div class="row inline" style="margin-top:8px">
+            <label for="detune">Detune</label>
+            <input id="detune" type="range" min="-1200" max="1200" step="1" value="0" />
+            <div class="value" id="detuneVal">0 cents</div>
+          </div>
+
+          <!-- MIDI & SEQUENCER -->
+          <div class="group" style="margin-top:12px">
+            <h3>MIDI & Sequencer</h3>
+
+            <div class="row inline">
+              <label>MIDI</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap">
+                <button id="midiEnable" class="small">Enable MIDI</button>
+                <select id="midiInput" style="min-width:180px"></select>
+              </div>
+              <div class="value" id="midiStatus">Off</div>
+            </div>
+
+            <div class="row inline" style="margin-top:8px">
+              <label>Sequencer</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap">
+                <button id="seqPlay" class="small primary">Play</button>
+                <button id="seqStop" class="small">Stop</button>
+                <label style="display:flex; align-items:center; gap:6px">
+                  <span>BPM</span>
+                  <input id="bpm" type="number" min="30" max="240" step="1" value="90" style="width:80px" />
+                </label>
+                <label style="display:flex; align-items:center; gap:6px">
+                  <span>Swing</span>
+                  <input id="swing" type="range" min="0" max="60" step="1" value="0" style="width:140px" />
+                </label>
+                <label style="display:flex; align-items:center; gap:6px">
+                  <span>Gate</span>
+                  <input id="gate" type="range" min="10" max="100" step="1" value="50" style="width:140px" />
+                </label>
+                <label style="display:flex; align-items:center; gap:6px">
+                  <span>Follow MIDI Clock</span>
+                  <input id="followClock" type="checkbox" />
+                </label>
+              </div>
+              <div class="value" id="seqNow">Step —</div>
+            </div>
+
+            <!-- NEW: 20 music presets -->
+            <div class="row inline" style="margin-top:8px">
+              <label>Music Preset</label>
+              <select id="musicPreset"></select>
+              <button id="loadMusicPreset" class="small">Load</button>
+            </div>
+
+            <div id="seqGrid" class="seq-grid" aria-label="16-step frequency sequencer"></div>
+
+            <div class="row" style="margin-top:8px; grid-template-columns:auto auto">
+              <button id="seqLoadHealing" class="small">Load Healing 20 (first 16)</button>
+              <button id="seqClear" class="small">Clear</button>
+            </div>
+          </div>
+
+          <h3 style="margin-top:8px">Synthesis Options</h3>
+          <div class="row inline">
+            <label for="pulseWidth">Pulse Width</label>
+            <input id="pulseWidth" type="range" min="5" max="95" step="1" value="50" />
+            <div class="value" id="pulseVal">50%</div>
+          </div>
+          <div class="row inline">
+            <label for="ssCount">Super-saw Voices</label>
+            <input id="ssCount" type="range" min="2" max="8" step="1" value="6" />
+            <div class="value" id="ssCountVal">6</div>
+          </div>
+          <div class="row inline">
+            <label for="ssSpread">Super-saw Spread</label>
+            <input id="ssSpread" type="range" min="0" max="50" step="1" value="18" />
+            <div class="value" id="ssSpreadVal">18 cents</div>
+          </div>
+          <div class="row inline">
+            <label for="fmRatio">FM/PM Ratio</label>
+            <input id="fmRatio" type="range" min="0.1" max="10" step="0.1" value="2" />
+            <div class="value" id="fmRatioVal">2:1</div>
+          </div>
+          <div class="row inline">
+            <label for="fmDepth">FM/PM Depth</label>
+            <input id="fmDepth" type="range" min="0" max="1200" step="1" value="100" />
+            <div class="value" id="fmDepthVal">100 cents</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="f7foot">FREE QC ©</div>
+    </div>
+  </div>
+
+<script>
+(()=>{ // Core synth + scope + UI
+  const HEALING20 = [
+    {f:111,label:"111 Hz - master number / harmony"},
+    {f:174,label:"174 Hz - foundational / pain relief"},
+    {f:222,label:"222 Hz - stability / balance"},
+    {f:285,label:"285 Hz - tissue repair"},
+    {f:333,label:"333 Hz - guidance / alignment"},
+    {f:396,label:"396 Hz - release guilt and fear"},
+    {f:417,label:"417 Hz - change and undo negativity"},
+    {f:432,label:"432 Hz - natural tuning / calm"},
+    {f:440,label:"440 Hz - reference tuning"},
+    {f:444,label:"444 Hz - protection / foundation"},
+    {f:528,label:"528 Hz - love tone / renewal"},
+    {f:555,label:"555 Hz - transformation"},
+    {f:639,label:"639 Hz - relationships / harmony"},
+    {f:666,label:"666 Hz - balance of extremes"},
+    {f:741,label:"741 Hz - cleansing / clarity"},
+    {f:777,label:"777 Hz - mystic alignment"},
+    {f:852,label:"852 Hz - return to order / intuition"},
+    {f:888,label:"888 Hz - flow / abundance"},
+    {f:963,label:"963 Hz - unity / crown"},
+    {f:999,label:"999 Hz - completion / closure"},
+  ].map(x=>({...x, wave:"sine", gain:0.08, lp:20000, det:0}));
+
+  let ctx, analyser, filter, outGain;
+  let started=false, muted=false, lastGain=0.08;
+  let current = { source:null, extra:[] };
+
+  const $=id=>document.getElementById(id);
+  const freq=$("freq"), freqNum=$("freqNum"), gainSlider=$("gain"), gainVal=$("gainVal");
+  const filterSlider=$("filter"), filterVal=$("filterVal");
+  const detune=$("detune"), detuneVal=$("detuneVal");
+  const btnStart=$("btnStart"), btnStop=$("btnStop"), btnMute=$("btnMute");
+  const scope=$("scope"), scopeCtx=scope.getContext("2d");
+  const waveButtons=$("waveButtons");
+  const pulseWidth=$("pulseWidth"), pulseVal=$("pulseVal");
+  const ssCount=$("ssCount"), ssCountVal=$("ssCountVal");
+  const ssSpread=$("ssSpread"), ssSpreadVal=$("ssSpreadVal");
+  const fmRatio=$("fmRatio"), fmRatioVal=$("fmRatioVal");
+  const fmDepth=$("fmDepth"), fmDepthVal=$("fmDepthVal");
+
+  function fitCanvas(){ const r=scope.getBoundingClientRect(); scope.width=Math.max(320, r.width|0); scope.height=Math.max(160, r.height|0); }
+  new ResizeObserver(fitCanvas).observe(scope); fitCanvas();
+
+  function setup(){
+    if (ctx) return;
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    analyser=ctx.createAnalyser(); analyser.fftSize=2048;
+    filter=ctx.createBiquadFilter(); filter.type="lowpass"; filter.frequency.value=+filterSlider.value;
+    outGain=ctx.createGain(); outGain.gain.value=0.0001;
+    filter.connect(outGain); outGain.connect(analyser); analyser.connect(ctx.destination);
+    rebuildSource(activeWave());
+  }
+  function rampParam(param, value, tau=0.02){ const t=ctx.currentTime; param.cancelScheduledValues(t); param.setTargetAtTime(value, t, Math.max(0.005, tau)); }
+  function start(){ setup(); started=true; btnStart.disabled=true; btnStop.disabled=false; lastGain=+gainSlider.value; rampParam(outGain.gain,lastGain,0.05); }
+  function stop(){ if(!ctx||!started)return; rampParam(outGain.gain,0.0001,0.05); started=false; btnStart.disabled=false; btnStop.disabled=true; }
+  function toggleMute(){ if(!ctx||!started)return; muted=!muted; if(muted){ lastGain=+gainSlider.value; rampParam(outGain.gain,0.0001,0.03); btnMute.textContent="Unmute"} else { rampParam(outGain.gain,lastGain,0.03); btnMute.textContent="Mute"} }
+
+  function draw(){
+    requestAnimationFrame(draw);
+    if (!analyser){ scopeCtx.clearRect(0,0,scope.width,scope.height); return; }
+    const w=scope.width,h=scope.height,len=analyser.fftSize, data=new Uint8Array(len);
+    analyser.getByteTimeDomainData(data);
+    scopeCtx.clearRect(0,0,w,h);
+    scopeCtx.globalAlpha=.6; scopeCtx.lineWidth=1; scopeCtx.strokeStyle="rgba(0,0,0,.06)";
+    scopeCtx.beginPath();
+    const gx=Math.max(28,(w/16)|0), gy=Math.max(20,(h/8)|0);
+    for(let x=0;x<w;x+=gx){ scopeCtx.moveTo(x,0); scopeCtx.lineTo(x,h); }
+    for(let y=0;y<h;y+=gy){ scopeCtx.moveTo(0,y); scopeCtx.lineTo(w,y); }
+    scopeCtx.stroke();
+    scopeCtx.globalAlpha=1; scopeCtx.lineWidth=2; scopeCtx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#111";
+    scopeCtx.beginPath(); const slice=w/len;
+    for(let i=0;i<len;i++){ const x=i*slice, v=data[i]/128.0, y=v*h/2; i?scopeCtx.lineTo(x,y):scopeCtx.moveTo(x,y) }
+    scopeCtx.stroke();
+  }
+  draw();
+
+  function activeWave(){ const a=waveButtons.querySelector("button.active"); return a?a.dataset.wave:"sine" }
+  waveButtons.querySelectorAll("button").forEach(b=>{
+    b.addEventListener("click", ()=>{ waveButtons.querySelectorAll("button").forEach(x=>x.classList.remove("active")); b.classList.add("active"); if(ctx) rebuildSource(b.dataset.wave); });
+  });
+
+  function disconnectCurrent(){ try{ if(current.source) current.source.disconnect(); current.extra.forEach(n=>{try{n.disconnect&&n.disconnect()}catch(_){}}) }catch(_){ } current={source:null, extra:[]} }
+  function createPeriodic(type){
+    if(type==="saw_up"||type==="saw_down"){ const N=64, real=new Float32Array(N), imag=new Float32Array(N);
+      for(let n=1;n<N;n++){ const sign=(type==="saw_down")?1:-1; real[n]=0; imag[n]=sign*(1/n) }
+      return ctx.createPeriodicWave(real,imag,{disableNormalization:true});
+    } return null;
+  }
+  function whiteNoiseNode(){ const buffer=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate); const data=buffer.getChannelData(0); for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1; const src=ctx.createBufferSource(); src.buffer=buffer; src.loop=true; return src; }
+  function pinkNoiseNode(){ const src=whiteNoiseNode(); const biq=ctx.createBiquadFilter(); biq.type="lowpass"; biq.frequency.value=600; biq.Q.value=.7; src.connect(biq); return {node:biq, starter:src}; }
+  function brownNoiseNode(){ const w=whiteNoiseNode(); const f=ctx.createBiquadFilter(); f.type="lowpass"; f.frequency.value=200; f.Q.value=.7; w.connect(f); return {node:f, starter:w}; }
+  function pulsesShaperNode(){ const sh=ctx.createWaveShaper(), curve=new Float32Array(1024), duty=(+pulseWidth.value)/100; for(let i=0;i<curve.length;i++){ const x=i/1023*2-1; curve[i]=(x<(2*duty-1))?1:-1 } sh.curve=curve; sh.oversample="4x"; return sh; }
+  function halfRectShaper(full=false){ const sh=ctx.createWaveShaper(), curve=new Float32Array(1024); for(let i=0;i<curve.length;i++){ const x=i/1023*2-1; curve[i]=full?Math.abs(x):Math.max(0,x) } sh.curve=curve; sh.oversample="4x"; return sh; }
+  function additiveMixer(){ const mix=ctx.createGain(); mix.gain.value=1; [1,2,3,4].forEach(n=>{ const o=ctx.createOscillator(); o.type="sine"; o.frequency.value=+freq.value*n; o.start(); const g=ctx.createGain(); g.gain.value=1/n; o.connect(g); g.connect(mix); current.extra.push(o,g) }); return mix; }
+  function superSawNode(count,spread){ const mix=ctx.createGain(); mix.gain.value=1/count; const list=[]; for(let i=0;i<count;i++){ const o=ctx.createOscillator(); o.type="sawtooth"; const cents=(i-(count-1)/2)*(spread/(count-1||1)); o.frequency.value=+freq.value; o.detune.value=cents; o.start(); o.connect(mix); list.push(o) } current.extra.push(...list); return mix; }
+  function fmLikeNode(kind){ const car=ctx.createOscillator(); car.type="sine"; const mod=ctx.createOscillator(); mod.type="sine"; const mg=ctx.createGain(); car.frequency.value=+freq.value; mod.frequency.value=+freq.value*(+fmRatio.value); const cents=+fmDepth.value; const depthHz=car.frequency.value*(Math.pow(2,cents/1200)-1); mg.gain.value=depthHz; mod.connect(mg); mg.connect(car.frequency); car.start(); mod.start(); current.extra.push(mod,mg,car); return car; }
+  function sampleHoldNode(){ const sr=ctx.sampleRate, stepHz=4, len=sr*2, buf=ctx.createBuffer(1,len,sr), ch=buf.getChannelData(0); let hold=Math.random()*2-1, c=0, step=(sr/stepHz)|0; for(let i=0;i<len;i++){ if(c++>=step){ c=0; hold=Math.random()*2-1 } ch[i]=hold } const src=ctx.createBufferSource(); src.buffer=buf; src.loop=true; return src; }
+  function wavetableNode(){ const N=64, real=new Float32Array(N), imag=new Float32Array(N); for(let n=1;n<N;n++){ real[n]=0; imag[n]=(n%2===1)?1/n:0 } const wave=ctx.createPeriodicWave(real,imag,{disableNormalization:true}); const o=ctx.createOscillator(); o.setPeriodicWave(wave); return o; }
+
+  function rebuildSource(mode){
+    if(!ctx) return; disconnectCurrent();
+    let src, starter=null; const base=+freq.value;
+    const osc=()=>{ const o=ctx.createOscillator(); o.frequency.value=base; o.detune.value=+detune.value; o.type="sine"; return o; };
+    switch(mode){
+      case "sine": src=osc(); src.type="sine"; break;
+      case "square": src=osc(); src.type="square"; break;
+      case "triangle": src=osc(); src.type="triangle"; break;
+      case "saw_up": case "saw_down": src=osc(); const pw=createPeriodic(mode); if(pw) src.setPeriodicWave(pw); else src.type="sawtooth"; break;
+      case "pulse": { const o=osc(); o.type="sine"; const sh=pulsesShaperNode(); o.connect(sh); src=sh; current.extra.push(o,sh); break; }
+      case "noise_white": src=whiteNoiseNode(); starter=src; break;
+      case "noise_pink": { const p=pinkNoiseNode(); src=p.node; starter=p.starter; break; }
+      case "noise_brown": { const p=brownNoiseNode(); src=p.node; starter=p.starter; break; }
+      case "sample_hold": src=sampleHoldNode(); starter=src; break;
+      case "half_sine": { const o=osc(); o.type="sine"; const sh=halfRectShaper(true); o.connect(sh); src=sh; current.extra.push(o,sh); break; }
+      case "half_rect": { const o=osc(); o.type="sine"; const sh=halfRectShaper(false); o.connect(sh); src=sh; current.extra.push(o,sh); break; }
+      case "super_saw": src=superSawNode(+ssCount.value,+ssSpread.value); break;
+      case "wavetable": src=wavetableNode(); break;
+      case "additive": src=additiveMixer(); break;
+      case "fm": case "pm": src=fmLikeNode(mode); break;
+      default: src=osc(); src.type="sine";
+    }
+    if(src.start){ try{src.start()}catch(_){ } }
+    if(starter&&starter.start){ try{starter.start()}catch(_){ } }
+    if(src.detune) src.detune.value=+detune.value;
+    src.connect(filter);
+    current.source=src;
+  }
+
+  ["input","change"].forEach(evt=>{
+    freq.addEventListener(evt,()=>{ freqNum.value=+freq.value; if(ctx){ if(current.source&&current.source.frequency) current.source.frequency.setTargetAtTime(+freq.value,ctx.currentTime,0.02); if(/noise|sample_hold/.test(activeWave())) rebuildSource(activeWave()); }});
+    freqNum.addEventListener(evt,()=>{ let v=+freqNum.value||20; v=Math.min(20000,Math.max(20,v)); freqNum.value=v; freq.value=v; if(ctx){ if(current.source&&current.source.frequency) current.source.frequency.setTargetAtTime(v,ctx.currentTime,0.02); if(/noise|sample_hold/.test(activeWave())) rebuildSource(activeWave()); }});
+    gainSlider.addEventListener(evt,()=>{ const v=+gainSlider.value; gainVal.textContent=Math.round(v*100)+"%"; if(ctx&&started&&!muted) rampParam(outGain.gain,v,0.03); if(!muted) lastGain=v; });
+    filterSlider.addEventListener(evt,()=>{ const v=+filterSlider.value; filterVal.textContent=v>=1000? Math.round(v/1000)+"k": String(v); if(ctx) rampParam(filter.frequency,v,0.03); });
+    detune.addEventListener(evt,()=>{ const v=+detune.value; detuneVal.textContent=v+" cents"; if(ctx&&current.source&&current.source.detune) rampParam(current.source.detune,v,0.03); });
+
+    pulseWidth.addEventListener(evt,()=>{ pulseVal.textContent=pulseWidth.value+"%"; if(ctx&&activeWave()==="pulse") rebuildSource("pulse") });
+    ssCount.addEventListener(evt,()=>{ ssCountVal.textContent=ssCount.value; if(ctx&&activeWave()==="super_saw") rebuildSource("super_saw") });
+    ssSpread.addEventListener(evt,()=>{ ssSpreadVal.textContent=ssSpread.value+" cents"; if(ctx&&activeWave()==="super_saw") rebuildSource("super_saw") });
+    fmRatio.addEventListener(evt,()=>{ fmRatioVal.textContent=fmRatio.value+":1"; if(ctx&&(activeWave()==="fm"||activeWave()==="pm")) rebuildSource(activeWave()) });
+    fmDepth.addEventListener(evt,()=>{ fmDepthVal.textContent=fmDepth.value+" cents"; if(ctx&&(activeWave()==="fm"||activeWave()==="pm")) rebuildSource(activeWave()) });
+  });
+
+  document.querySelectorAll('button[data-step]').forEach(b=>b.addEventListener('click',()=>{
+    const step=+b.dataset.step; let v=Math.min(20000,Math.max(20,(+freq.value+step)));
+    freq.value=v; freqNum.value=v; if(ctx&&current.source&&current.source.frequency) current.source.frequency.setTargetAtTime(v,ctx.currentTime,0.02);
+  }));
+
+  document.querySelectorAll('button[data-preset]').forEach(b=>b.addEventListener('click',()=>{
+    const v=+b.dataset.preset; applyState({f:v}); if(!started) start();
+  }));
+
+  btnStart.addEventListener('click', start);
+  btnStop.addEventListener('click', stop);
+  btnMute.addEventListener('click', toggleMute);
+
+  function applyState(s){
+    if(!ctx) setup();
+    if(s.f!=null){ freq.value=s.f; freqNum.value=s.f; if(current.source&&current.source.frequency) current.source.frequency.setTargetAtTime(s.f,ctx.currentTime,0.02); }
+    if(s.wave){ waveButtons.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x.dataset.wave===s.wave)); rebuildSource(s.wave); }
+    if(s.gain!=null){ gainSlider.value=s.gain; gainVal.textContent=Math.round(s.gain*100)+"%"; if(started&&!muted) rampParam(outGain.gain,s.gain,0.03); if(!muted) lastGain=s.gain }
+    if(s.lp!=null){ filterSlider.value=s.lp; filterVal.textContent=s.lp>=1000? Math.round(s.lp/1000)+"k": String(s.lp); rampParam(filter.frequency,s.lp,0.03) }
+    if(s.det!=null){ detune.value=s.det; detuneVal.textContent=s.det+" cents"; if(current.source&&current.source.detune) rampParam(current.source.detune,s.det,0.03) }
+  }
+
+  document.addEventListener("click", async ()=>{ if(ctx&&ctx.state==="suspended") await ctx.resume() }, {once:false});
+  window.addEventListener("keydown", e=>{
+    if (e.target && ["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName)) return;
+    if (e.key===" "){ e.preventDefault(); started?stop():start() }
+    if (e.key==="m"||e.key==="M") toggleMute();
+    if (e.key==="ArrowUp"){ e.preventDefault(); gainSlider.value=Math.min(1,(+gainSlider.value+0.01)).toFixed(3); gainSlider.dispatchEvent(new Event("input")) }
+    if (e.key==="ArrowDown"){ e.preventDefault(); gainSlider.value=Math.max(0,(+gainSlider.value-0.01)).toFixed(3); gainSlider.dispatchEvent(new Event("input")) }
+  });
+
+  /* ==== EXPORT PUBLIC ENGINE API FOR MIDI SCRIPT ==== */
+  window.f7 = {
+    get ctx(){ return ctx; },
+    get outGain(){ return outGain; },
+    get started(){ return started; },
+    get current(){ return current; },
+    activeWave, rebuildSource, start, stop, toggleMute, applyState, rampParam
+  };
+})();
+</script>
+
+<script>
+(()=>{ // MIDI + Sequencer + 20 Music Presets
+  const $ = id => document.getElementById(id);
+  const midiEnable = $("midiEnable"), midiInputSel = $("midiInput"), midiStatus = $("midiStatus");
+  const seqGrid = $("seqGrid"), seqPlay = $("seqPlay"), seqStop = $("seqStop"), seqNow = $("seqNow");
+  const bpm = $("bpm"), swing = $("swing"), gate = $("gate"), followClock = $("followClock");
+  const seqLoadHealing = $("seqLoadHealing"), seqClear = $("seqClear");
+  const musicPresetSel = $("musicPreset"), loadMusicPresetBtn = $("loadMusicPreset");
+
+  const F7 = () => window.f7 || {};
+
+  const STEPS = 16;
+  const seq = Array.from({length:STEPS}, (_,i)=>({ on: i===0, hz: 440, wave: null }));
+
+  // 20 soothing 16-step presets
+  const P = (arr)=>arr.map(hz=>({hz,on:true}));
+  const on=true;
+  const MUSIC_PRESETS = [
+    {name:"Celestial Dawn", steps:P([174,285,396,417,432,528,639,741,852,963,444,555,222,333,666,777])},
+    {name:"Oceanic Drift", steps:P([222,333,444,555,333,285,396,639,528,417,741,852,963,111,777,888])},
+    {name:"Rose Quartz", steps:P([528,396,285,222,528,639,432,444,888,963,528,417,333,285,222,174])},
+    {name:"Golden Ratio", steps:P([432,648,972,432,288,576,864,432,540,810,270,540,810,405,540,720])},
+    {name:"Forest Breath", steps:P([174,222,285,333,396,417,444,432,528,639,741,852,963,528,432,285])},
+    {name:"Temple Bells", steps:P([432,864,1296,648,324,972,486,972,432,648,972,1296,540,810,1080,1350])},
+    {name:"Silver Mist", steps:P([285,333,396,417,444,528,639,741,852,963,1012,444,396,333,285,222])},
+    {name:"Amber Flow", steps:P([222,444,666,888,444,528,639,741,396,417,432,528,639,741,852,963])},
+    {name:"Lotus Bloom", steps:P([174,261,348,522,261,392,522,783,392,522,783,1044,432,648,864,1080])},
+    {name:"Moon Tide", steps:P([396,528,396,528,417,555,417,555,432,648,432,648,285,426,570,855])},
+    {name:"Quiet Ember", steps:P([174,174,222,285,333,396,417,444,432,528,528,639,741,741,852,963])},
+    {name:"Aurora Veil", steps:P([222,279,333,444,558,666,888,444,528,639,852,963,444,558,666,888])},
+    {name:"River Stones", steps:P([285,285,396,396,528,528,639,639,741,741,852,852,963,963,432,432])},
+    {name:"Sandalwood Air", steps:P([222,296,444,592,296,444,592,888,444,592,888,1184,528,704,936,1176])},
+    {name:"Marigold Sky", steps:P([333,444,555,666,777,888,963,528,417,396,285,222,174,333,528,741])},
+    {name:"Cedar Pulse", steps:P([174,261,392,522,696,348,522,696,432,648,864,1080,216,324,486,648])},
+    {name:"Indigo Haze", steps:P([396,444,492,528,594,666,732,792,852,924,963,1032,1116,1188,1260,1320])},
+    {name:"Opal Rain", steps:P([222,333,528,741,963,528,333,222,417,639,852,963,432,648,864,1080])},
+    {name:"Sunlit Path", steps:P([285,428,570,855,428,570,855,1140,432,648,972,1296,528,792,1188,1584])},
+    {name:"Velvet Echo", steps:P([174,246,328,412,492,574,656,738,822,906,984,1068,1146,1230,1314,1398])},
+  ];
+  MUSIC_PRESETS.forEach(p=>p.steps.forEach(s=>{ s.hz = +(s.hz * (1 + (Math.random()-0.5)*0.015)).toFixed(2) }));
+
+  function buildSeq(){
+    seqGrid.innerHTML="";
+    seq.forEach((s,i)=>{
+      const cell=document.createElement("div");
+      cell.className="seq-step";
+      cell.innerHTML=`
+        <label>Step ${i+1}</label>
+        <input type="number" value="${s.hz}" min="20" max="20000" step="1" data-i="${i}" class="seqHz"/>
+        <div class="rowline">
+          <label style="margin:0; font-size:11px; color:#5c6572">On</label>
+          <input type="checkbox" ${s.on?"checked":""} data-i="${i}" class="seqOn"/>
+          <button class="mini" data-i="${i}" title="Waveform (optional)">${s.wave? s.wave.replace("_"," ") : "Wave"}</button>
+        </div>`;
+      seqGrid.appendChild(cell);
+    });
+    seqGrid.querySelectorAll(".seqHz").forEach(inp=>{
+      inp.addEventListener("input",e=>{ const i=+e.target.dataset.i; const v=Math.max(20,Math.min(20000,+e.target.value||20)); seq[i].hz=v; });
+    });
+    seqGrid.querySelectorAll(".seqOn").forEach(inp=>{
+      inp.addEventListener("change",e=>{ const i=+e.target.dataset.i; seq[i].on=e.target.checked; });
+    });
+    const waves=["","sine","square","triangle","saw_up","saw_down","pulse","noise_white"];
+    seqGrid.querySelectorAll(".mini").forEach(btn=>{
+      btn.addEventListener("click",()=>{ const i=+btn.dataset.i; const cur=waves.indexOf(seq[i].wave??""); const next=(cur+1)%waves.length; seq[i].wave=waves[next]||null; btn.textContent=waves[next]?waves[next].replace("_"," "):"Wave"; });
+    });
+  }
+  buildSeq();
+
+  seqLoadHealing.addEventListener("click", ()=>{
+    const base = [111,174,222,285,333,396,417,432,440,444,528,555,639,666,741,777];
+    for(let i=0;i<STEPS;i++){ seq[i].hz=base[i]||440; seq[i].on=true; seq[i].wave=null; }
+    buildSeq();
+  });
+  seqClear.addEventListener("click", ()=>{ seq.forEach(s=>{ s.on=false; s.wave=null; s.hz=440 }); buildSeq(); });
+
+  MUSIC_PRESETS.forEach((p,i)=>{ const o=document.createElement("option"); o.value=i; o.textContent=p.name; musicPresetSel.appendChild(o); });
+  function loadMusicPreset(index){
+    const preset = MUSIC_PRESETS[index]; if(!preset) return;
+    for(let i=0;i<STEPS;i++){
+      const s = preset.steps[i] || {hz:440,on:false};
+      seq[i].hz = s.hz; seq[i].on = s.on!==false; seq[i].wave = s.wave || null;
+    }
+    buildSeq();
+  }
+  loadMusicPresetBtn.addEventListener("click", ()=> loadMusicPreset(+musicPresetSel.value));
+  musicPresetSel.addEventListener("change", ()=> loadMusicPreset(+musicPresetSel.value));
+
+  // MIDI
+  let midi=null, midiInput=null;
+  function setStatus(t){ midiStatus.textContent=t }
+  function listInputs(){ midiInputSel.innerHTML=""; midi.inputs.forEach(inp=>{ const o=document.createElement("option"); o.value=inp.id; o.textContent=inp.name; midiInputSel.appendChild(o) }); const first=Array.from(midi.inputs.values())[0]; if(first) selectInput(first.id); }
+  function selectInput(id){ if(midiInput) midiInput.onmidimessage=null; midiInput=midi.inputs.get(id); if(midiInput){ midiInput.onmidimessage=onMIDIMessage; setStatus("Connected: "+midiInput.name) } }
+  midiInputSel.addEventListener("change", ()=> selectInput(midiInputSel.value));
+  async function enableMIDI(){
+    const ua = navigator.userAgent || "";
+    const isiOSWebKit = /iP(hone|ad|od)/.test(ua);
+    if (isiOSWebKit) { setStatus("Not supported on iPhone/iPad. Use desktop Chrome."); return; }
+    if (!('requestMIDIAccess' in navigator)) { setStatus("Web MIDI not supported in this browser. Try desktop Chrome."); return; }
+    if (location.protocol !== "https:" && location.hostname !== "localhost") { setStatus("Needs HTTPS (or localhost)."); return; }
+
+    try {
+      const access = await navigator.requestMIDIAccess({ sysex:false });
+      midi = access;
+      midi.onstatechange = listInputs;
+      listInputs();
+      setStatus("Ready");
+    } catch (e) {
+      const msg = (e && e.message) ? e.message : String(e);
+      if (/denied|permission/i.test(msg)) setStatus("Denied. Chrome: Site settings → MIDI devices → Allow, then reload.");
+      else setStatus("MIDI unavailable (iframe or policy?). If embedded, parent must allow=\"midi *\".");
+      console.error("MIDI error:", e);
+    }
+  }
+  midiEnable.addEventListener("click", enableMIDI);
+
+  function applyInstantFrequency(hz){
+    const f=$("freq"), fn=$("freqNum");
+    f.value=hz; fn.value=hz;
+    if (!F7().ctx) return;
+    if (/noise|sample_hold/.test(F7().activeWave())) { F7().rebuildSource(F7().activeWave()); }
+    const src = F7().current && F7().current.source;
+    if (src&&src.frequency){ src.frequency.setTargetAtTime(hz, F7().ctx.currentTime, 0.002); }
+  }
+
+  // Sequencer scheduler
+  let seqTimer=null, seqIndex=0, nextTime=0;
+  const lookahead=0.025, scheduleAhead=0.1;
+  function secondsPerStep(){ const bps=(+bpm.value)/60; return (1/bps)/4 }
+  function scheduler(){
+    while (F7().ctx && nextTime < F7().ctx.currentTime + scheduleAhead){
+      scheduleStep(seqIndex, nextTime);
+      const base=secondsPerStep(), swingAmt=(+swing.value)/100, odd=(seqIndex%2)===1;
+      const delta=odd? base*(1+swingAmt) : base*(1-swingAmt);
+      nextTime += delta; seqIndex=(seqIndex+1)%STEPS;
+    }
+    seqTimer=setTimeout(scheduler, lookahead*1000);
+  }
+  function scheduleStep(i,t){
+    const cell=seqGrid.children[i]; Array.from(seqGrid.children).forEach(el=>el.classList.remove("active")); if(cell) cell.classList.add("active");
+    seqNow.textContent="Step "+(i+1);
+    const step=seq[i]; if(!step || !step.on) return;
+
+    const hz=step.hz; const gateLen=(Math.max(10,+gate.value)/100)*secondsPerStep();
+    if (step.wave) F7().rebuildSource(step.wave);
+    applyInstantFrequency(hz);
+
+    if (F7().started){
+      const target=+$("gain").value||0.08;
+      F7().outGain.gain.setValueAtTime(0.0001, t);
+      F7().outGain.gain.linearRampToValueAtTime(target, t+0.005);
+      F7().outGain.gain.setTargetAtTime(0.0001, t+gateLen, 0.02);
+    } else {
+      F7().start();
+      F7().outGain.gain.setValueAtTime(0.0001, F7().ctx.currentTime);
+      F7().outGain.gain.setTargetAtTime(+$("gain").value||0.08, F7().ctx.currentTime, 0.02);
+    }
+  }
+  function startSequencer(reset=false){
+    if (!F7().ctx) { F7().start(); }
+    if (reset){ seqIndex=0; nextTime=F7().ctx.currentTime+0.05 }
+    if (seqTimer) clearTimeout(seqTimer);
+    nextTime=F7().ctx.currentTime+0.05; scheduler();
+  }
+  function stopSequencer(){ if(seqTimer){ clearTimeout(seqTimer); seqTimer=null } seqNow.textContent="Step —"; Array.from(seqGrid.children).forEach(el=>el.classList.remove("active")); }
+  seqPlay.addEventListener("click", ()=> startSequencer(true));
+  seqStop.addEventListener("click", stopSequencer);
+  [bpm,swing].forEach(el=> el.addEventListener("input", ()=>{ if(seqTimer&&F7().ctx){ nextTime=F7().ctx.currentTime+0.05 } }));
+
+  function noteToHz(n){ return 440*Math.pow(2,(n-69)/12) }
+  function onMIDIMessage(e){
+    const [status,data1,data2]=e.data, type=status&0xF0;
+
+    if (status===0xFA){ if (followClock.checked) startSequencer(true); return; }
+    if (status===0xFC){ if (followClock.checked) stopSequencer(); return; }
+
+    if (type===0x90 && data2>0){ // Note On
+      if (!F7().ctx) F7().start();
+      if (F7().ctx && F7().ctx.state === "suspended") F7().ctx.resume();
+
+      const hz=noteToHz(data1); applyInstantFrequency(hz);
+      const v=Math.max(0.02,Math.min(1,data2/127));
+      if (F7().started) F7().outGain.gain.setTargetAtTime(v, F7().ctx.currentTime, 0.01);
+      else F7().start();
+    } else if (type===0xE0){ // Pitch bend
+      const value14=(data2<<7)+data1, bend=(value14-8192)/8192, cents=Math.round(bend*200);
+      const det=$("detune"); det.value=cents; det.dispatchEvent(new Event("input"));
+    } else if (type===0xB0){ // CCs
+      if (data1===74){ const f=$("filter"); f.value=Math.round(200+(data2/127)*19800); f.dispatchEvent(new Event("input")); }
+      if (data1===71){ const pw=$("pulseWidth"); pw.value=Math.round(5+(data2/127)*90); pw.dispatchEvent(new Event("input")); }
+      if (data1===7){ const g=$("gain"); g.value=(data2/127).toFixed(3); g.dispatchEvent(new Event("input")); }
+      if (data1===1){ const s=$("ssSpread"); s.value=Math.round((data2/127)*50); s.dispatchEvent(new Event("input")); }
+    }
+  }
+})();
+</script>
+</body>
+</html>
